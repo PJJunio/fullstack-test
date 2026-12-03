@@ -1,59 +1,81 @@
-# FrontendFullstacktest
+# Investimentos (frontend)
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.3.0.
+Interface para listar, criar, detalhar e sacar investimentos, construída com **Angular 22 + TypeScript**. Consome a [API do backend](../backend-fullstacktest/README.md).
 
-## Development server
+## Como executar
 
-To start a local development server, run:
-
-```bash
-ng serve
-```
-
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
-
-## Code scaffolding
-
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+Pré-requisitos: [Node.js](https://nodejs.org) 22.22+, 24.15+ ou 26+ e a API em execução em `http://localhost:5026`.
 
 ```bash
-ng generate component component-name
+cd frontend-fullstacktest
+npm install
+npm start
 ```
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+A aplicação abre em `http://localhost:4200`.
+
+### Endereço da API
+
+O endereço fica em `src/environments/environment.ts` (build de produção) e `environment.development.ts` (`ng serve`). O Angular troca um arquivo pelo outro durante a build: não há `.env` em tempo de execução, porque o código roda no navegador.
+
+O backend libera a origem do frontend por CORS em `Cors:AllowedOrigins` (`appsettings.json`). Se o frontend for servido em outro endereço, inclua-o lá.
+
+### Build de produção
 
 ```bash
-ng generate --help
+npm run build
 ```
 
-## Building
+A saída fica em `dist/frontend-fullstacktest/browser`: arquivos estáticos que podem ser servidos por qualquer servidor web, independentemente da API.
 
-To build the project run:
+## Como testar
 
 ```bash
-ng build
+npm test -- --watch=false
 ```
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
+Testes de componente com Vitest e o `HttpTestingController` do Angular: as requisições à API são verificadas (URL, parâmetros, corpo) e respondidas no próprio teste. O desenvolvimento foi feito em TDD.
 
-## Running unit tests
+## Telas
 
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
+| Rota | Tela |
+|---|---|
+| `/` | Lista paginada com saldo total, filtros por período e por dono, ações "Ver" e "Sacar" |
+| `/investimentos/novo` | Formulário de criação |
+| `/investimentos/:id` | Detalhe: valor investido, ganhos, saldo e, se sacado, o saque com imposto e valor líquido |
 
-```bash
-ng test
+O saque é um modal (sugestão do comentário no Figma), aberto pela lista ou pelo detalhe. Depois de sacar, ele mostra o valor bruto, o imposto e o valor líquido.
+
+## Organização
+
+```
+src/app/
+  layout/                 cabeçalho
+  investments/
+    investments-api.ts    cliente HTTP da API
+    investment.models.ts  tipos dos dados da API
+    api-error.ts          mensagem de erro a partir do ProblemDetails da API
+    local-date.ts         data de hoje no fuso local e validador de data futura
+    investment-list/      lista
+    investment-create/    formulário de criação
+    investment-detail/    detalhe
+    withdraw-dialog/      modal de saque
+src/styles.scss           tokens de design (cores, raios) e componentes base: card, botão, campo, etiqueta
 ```
 
-## Running end-to-end tests
+Decisões:
 
-For end-to-end (e2e) testing, run:
+- **Componentes standalone, zoneless e signals:** o padrão atual do Angular. O carregamento da lista e do detalhe usa `rxResource`, que cancela a requisição anterior quando um filtro muda.
+- **Sem biblioteca de UI:** o layout do Figma é simples; os estilos ficam em CSS próprio com tokens extraídos do design.
+- **Formatação em pt-BR:** `LOCALE_ID` `pt-BR` e moeda `BRL`, com os pipes do Angular (`currency`, `date`, `percent`).
+- **Os cálculos ficam na API:** o frontend só exibe ganhos, imposto e saldos devolvidos por ela.
+- **Acessibilidade:** rótulos em todos os campos, erros ligados por `aria-describedby`, modal nativo `<dialog>` (foco preso e Esc para fechar) e botões com nome do investimento para leitores de tela.
 
-```bash
-ng e2e
-```
+## Bibliotecas
 
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+| Biblioteca | Por quê |
+|---|---|
+| `@angular/*` | Framework: componentes, rotas, formulários reativos e `HttpClient` |
+| `rxjs` | Requisições HTTP e o debounce do filtro por dono |
+| `vitest` + `jsdom` | Execução dos testes (runner padrão do Angular CLI) |
+| `prettier` | Formatação do código |
