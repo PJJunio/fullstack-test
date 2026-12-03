@@ -158,6 +158,27 @@ h3 {
   }
 }
 
+// Rótulo + campo + mensagem de erro
+.field {
+  display: grid;
+  gap: 0.375rem;
+}
+
+.field__label {
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.field__error {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--color-negative-ink);
+}
+
+.input[aria-invalid='true'] {
+  border-color: var(--color-danger);
+}
+
 // Etiquetas de status
 .pill {
   display: inline-block;
