@@ -6,6 +6,7 @@ using backend_fullstacktest.Exceptions;
 using backend_fullstacktest.Services;
 using Microsoft.AspNetCore.Http.Json;
 using Microsoft.EntityFrameworkCore;
+using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -45,10 +46,9 @@ using (var scope = app.Services.CreateScope())
 
 app.UseExceptionHandler();
 
-if (app.Environment.IsDevelopment())
-{
-    app.MapOpenApi();
-}
+// Documentação publicada em todos os ambientes: /openapi/v1.json (documento) e /scalar/v1 (interface).
+app.MapOpenApi();
+app.MapScalarApiReference(options => options.WithTitle("Investments API"));
 
 app.UseHttpsRedirection();
 
