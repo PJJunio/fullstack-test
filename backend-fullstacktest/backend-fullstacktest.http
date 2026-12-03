@@ -1,0 +1,11 @@
+@backend_fullstacktest_HostAddress = http://localhost:5026
+
+GET {{backend_fullstacktest_HostAddress}}/openapi/v1.json
+Accept: application/json
+
+###
+
+GET {{backend_fullstacktest_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
