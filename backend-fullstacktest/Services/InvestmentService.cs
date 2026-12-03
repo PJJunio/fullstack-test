@@ -49,8 +49,17 @@ public class InvestmentService(
         return ToResponse(investment);
     }
 
+    /// <summary>
+    /// Lista paginada (mais recentes primeiro). Filtros opcionais: dono e intervalo da data de criação
+    /// (from e to inclusos).
+    /// </summary>
     public async Task<PagedResponse<InvestmentResponse>> ListAsync(
-        string? owner, int page, int pageSize, CancellationToken cancellationToken = default)
+        string? owner,
+        int page,
+        int pageSize,
+        DateOnly? from = null,
+        DateOnly? to = null,
+        CancellationToken cancellationToken = default)
     {
         if (page < 1)
         {
@@ -62,6 +71,11 @@ public class InvestmentService(
             throw new DomainException($"O tamanho da página deve estar entre 1 e {MaxPageSize}.");
         }
 
+        if (from > to)
+        {
+            throw new DomainException("A data inicial não pode ser posterior à data final.");
+        }
+
         var query = context.Investments.AsNoTracking();
 
         if (!string.IsNullOrWhiteSpace(owner))
@@ -69,6 +83,16 @@ public class InvestmentService(
             // A coluna Owner usa collation NOCASE: a comparação ignora maiúsculas/minúsculas.
             var normalizedOwner = owner.Trim();
             query = query.Where(i => i.Owner == normalizedOwner);
+        }
+
+        if (from is not null)
+        {
+            query = query.Where(i => i.CreationDate >= from);
+        }
+
+        if (to is not null)
+        {
+            query = query.Where(i => i.CreationDate <= to);
         }
 
         var totalCount = await query.CountAsync(cancellationToken);

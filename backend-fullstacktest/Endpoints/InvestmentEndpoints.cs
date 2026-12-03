@@ -1,4 +1,6 @@
+using System.Globalization;
 using backend_fullstacktest.Contracts;
+using backend_fullstacktest.Exceptions;
 using backend_fullstacktest.Services;
 
 namespace backend_fullstacktest.Endpoints;
@@ -51,16 +53,36 @@ public static class InvestmentEndpoints
                 InvestmentService service,
                 CancellationToken ct,
                 string? owner,
+                string? from,
+                string? to,
                 int page = 1,
                 int pageSize = DefaultPageSize) =>
-                TypedResults.Ok(await service.ListAsync(owner, page, pageSize, ct)))
+                TypedResults.Ok(await service.ListAsync(
+                    owner, page, pageSize, ParseIsoDate(from, nameof(from)), ParseIsoDate(to, nameof(to)), ct)))
             .WithName("ListInvestments")
             .WithSummary("Lista investimentos (paginado)")
             .WithDescription(
-                "Ordenado do mais recente para o mais antigo. Filtro opcional por dono (ignora maiúsculas/minúsculas). " +
+                "Ordenado do mais recente para o mais antigo. Filtros opcionais: dono (ignora maiúsculas/minúsculas) " +
+                "e intervalo da data de criação com from e to (yyyy-MM-dd, inclusos). " +
                 $"page começa em 1; pageSize entre 1 e {InvestmentService.MaxPageSize} (padrão {DefaultPageSize}).")
             .ProducesProblem(StatusCodes.Status400BadRequest);
 
         return app;
+    }
+
+    /// <summary>
+    /// Datas na query só no formato yyyy-MM-dd. O binding padrão do DateOnly usa a cultura invariante
+    /// e aceitaria "01/03/2026" como 3 de janeiro, enquanto no Brasil isso significa 1º de março.
+    /// </summary>
+    private static DateOnly? ParseIsoDate(string? value, string parameterName)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return null;
+        }
+
+        return DateOnly.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)
+            ? date
+            : throw new DomainException($"O parâmetro '{parameterName}' deve estar no formato yyyy-MM-dd.");
     }
 }

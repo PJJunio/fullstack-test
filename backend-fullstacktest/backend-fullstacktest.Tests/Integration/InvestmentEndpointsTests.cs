@@ -153,6 +153,30 @@ public sealed class InvestmentEndpointsTests : IDisposable
     }
 
     [Fact]
+    public async Task List_filters_by_creation_date_range()
+    {
+        await CreateAsync("Ana", "2026-01-01", 1000m);
+        await CreateAsync("Ana", "2026-02-01", 1000m);
+        await CreateAsync("Ana", "2026-03-01", 1000m);
+
+        var response = await _client.GetAsync("/investments?from=2026-01-15&to=2026-03-01");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var items = (await ReadJsonAsync(response))["items"]!.AsArray();
+        Assert.Equal(["2026-03-01", "2026-02-01"], items.Select(i => (string?)i!["creationDate"]));
+    }
+
+    [Theory]
+    [InlineData("/investments?from=2026-03-01&to=2026-02-01")] // from depois de to
+    [InlineData("/investments?from=01/03/2026")]               // formato inválido
+    public async Task List_returns_400_for_invalid_date_range(string url)
+    {
+        var response = await _client.GetAsync(url);
+
+        await AssertProblemAsync(response, HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
     public async Task List_uses_default_pagination()
     {
         await CreateAsync("Ana", "2026-01-01", 1000m);

@@ -186,6 +186,48 @@ public sealed class InvestmentServiceTests : IDisposable
     }
 
     [Theory]
+    [InlineData("2026-02-01", "2026-04-01", new[] { "2026-04-01", "2026-03-01", "2026-02-01" })] // limites inclusos
+    [InlineData("2026-03-01", null, new[] { "2026-05-01", "2026-04-01", "2026-03-01" })]
+    [InlineData(null, "2026-02-01", new[] { "2026-02-01", "2026-01-01" })]
+    [InlineData("2026-03-15", "2026-03-20", new string[0])]
+    public async Task ListAsync_filters_by_creation_date_range(string? from, string? to, string[] expectedDates)
+    {
+        foreach (var date in new[] { "2026-01-01", "2026-02-01", "2026-03-01", "2026-04-01", "2026-05-01" })
+        {
+            await CreateAsync("Ana", date);
+        }
+
+        var page = await CreateService().ListAsync(
+            owner: null, page: 1, pageSize: 10, from: ParseDate(from), to: ParseDate(to));
+
+        Assert.Equal(expectedDates.Length, page.TotalCount);
+        Assert.Equal(expectedDates.Select(DateOnly.Parse), page.Items.Select(i => i.CreationDate));
+    }
+
+    [Fact]
+    public async Task ListAsync_combines_owner_and_date_filters()
+    {
+        await CreateAsync("Ana", "2026-01-01");
+        await CreateAsync("Bruno", "2026-02-01");
+        await CreateAsync("Ana", "2026-03-01");
+
+        var page = await CreateService().ListAsync(
+            owner: "Ana", page: 1, pageSize: 10, from: new DateOnly(2026, 2, 1), to: null);
+
+        var item = Assert.Single(page.Items);
+        Assert.Equal(new DateOnly(2026, 3, 1), item.CreationDate);
+    }
+
+    [Fact]
+    public async Task ListAsync_rejects_from_after_to()
+    {
+        await Assert.ThrowsAsync<DomainException>(() => CreateService().ListAsync(
+            owner: null, page: 1, pageSize: 10, from: new DateOnly(2026, 3, 1), to: new DateOnly(2026, 2, 1)));
+    }
+
+    private static DateOnly? ParseDate(string? value) => value is null ? null : DateOnly.Parse(value);
+
+    [Theory]
     [InlineData(0, 10)]
     [InlineData(1, 0)]
     [InlineData(1, 101)]
