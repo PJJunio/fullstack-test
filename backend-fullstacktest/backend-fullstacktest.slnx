@@ -1,0 +1,4 @@
+﻿<Solution>
+  <Project Path="backend-fullstacktest.csproj" />
+  <Project Path="backend-fullstacktest.Tests/backend-fullstacktest.Tests.csproj" />
+</Solution>

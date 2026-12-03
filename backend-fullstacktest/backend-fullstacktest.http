@@ -1,0 +1,54 @@
+@host = http://localhost:5026
+
+# Documento OpenAPI (a interface interativa fica em {{host}}/scalar/v1)
+GET {{host}}/openapi/v1.json
+Accept: application/json
+
+###
+
+# Cria um investimento
+# @name create
+POST {{host}}/investments
+Content-Type: application/json
+
+{
+  "owner": "Ana Souza",
+  "creationDate": "2025-01-15",
+  "amount": 1000.00
+}
+
+###
+
+# Consulta o investimento criado acima (valor inicial, ganhos e saldo esperado)
+GET {{host}}/investments/{{create.response.body.$.id}}
+Accept: application/json
+
+###
+
+# Saca o investimento criado acima (valor total, com imposto sobre o ganho)
+POST {{host}}/investments/{{create.response.body.$.id}}/withdrawal
+Content-Type: application/json
+
+{
+  "withdrawalDate": "2025-12-15"
+}
+
+###
+
+# Lista os investimentos de um dono (paginado)
+GET {{host}}/investments?owner=Ana Souza&page=1&pageSize=10
+Accept: application/json
+
+###
+
+# Erro 400: data de criação no futuro
+POST {{host}}/investments
+Content-Type: application/json
+
+{
+  "owner": "Ana Souza",
+  "creationDate": "2999-01-01",
+  "amount": 1000.00
+}
+
+###

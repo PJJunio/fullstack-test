@@ -1,0 +1,149 @@
+<div class="page">
+  <section class="card balance" aria-labelledby="balance-title">
+    <h2 id="balance-title" class="card__title balance__title">Saldo</h2>
+    <p class="balance__value" data-testid="total-balance" aria-live="polite">
+      @if (investments.hasValue()) {
+        {{ investments.value().totalBalance | currency }}
+      } @else {
+        <span aria-label="Carregando saldo">—</span>
+      }
+    </p>
+  </section>
+
+  <section class="card" aria-labelledby="investments-title">
+    <header class="toolbar">
+      <h1 id="investments-title" class="card__title">Investimentos</h1>
+
+      <div class="filters" role="search">
+        <label class="visually-hidden" for="filter-from">Data inicial</label>
+        <input
+          id="filter-from"
+          class="input filters__date"
+          type="date"
+          title="Data inicial"
+          [value]="from()"
+          (input)="from.set($any($event.target).value)"
+        />
+
+        <label class="visually-hidden" for="filter-to">Data final</label>
+        <input
+          id="filter-to"
+          class="input filters__date"
+          type="date"
+          title="Data final"
+          [value]="to()"
+          (input)="to.set($any($event.target).value)"
+        />
+
+        <label class="visually-hidden" for="filter-owner">Dono</label>
+        <input
+          id="filter-owner"
+          class="input filters__owner"
+          type="search"
+          placeholder="Dono"
+          autocomplete="off"
+          [value]="ownerInput()"
+          (input)="ownerInput.set($any($event.target).value)"
+        />
+
+        <a class="button button--primary" routerLink="/investimentos/novo">Novo</a>
+      </div>
+    </header>
+
+    @if (errorMessage(); as message) {
+      <p class="alert" role="alert">{{ message }}</p>
+    } @else if (investments.hasValue()) {
+      @let list = investments.value();
+
+      @if (list.items.length === 0) {
+        <p class="empty" data-testid="empty">Nenhum investimento encontrado.</p>
+      } @else {
+        <div class="table-wrapper">
+          <table class="table" [attr.aria-busy]="investments.isLoading()">
+            <thead>
+              <tr>
+                <th scope="col">Data</th>
+                <th scope="col">Dono</th>
+                <th scope="col" class="table__number">Valor</th>
+                <th scope="col" class="table__number">Saldo atual</th>
+                <th scope="col">Status</th>
+                <th scope="col" class="table__actions">Ações</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (investment of list.items; track investment.id) {
+                <tr>
+                  <td class="table__muted">{{ investment.creationDate | date: 'dd/MM/yyyy' }}</td>
+                  <td>{{ investment.owner }}</td>
+                  <td class="table__number">{{ investment.initialAmount | currency }}</td>
+                  <td class="table__number">{{ currentBalance(investment) | currency }}</td>
+                  <td>
+                    @if (investment.status === 'active') {
+                      <span class="pill pill--active">Investido</span>
+                    } @else {
+                      <span class="pill pill--withdrawn">Sacado</span>
+                    }
+                  </td>
+                  <td class="table__actions">
+                    <a
+                      class="button button--primary button--small"
+                      [routerLink]="['/investimentos', investment.id]"
+                      [attr.aria-label]="'Ver investimento de ' + investment.owner"
+                    >
+                      Ver
+                    </a>
+                    @if (investment.status === 'active') {
+                      <button
+                        type="button"
+                        class="button button--danger button--small"
+                        data-testid="withdraw"
+                        [attr.aria-label]="'Sacar investimento de ' + investment.owner"
+                        (click)="selectedForWithdrawal.set(investment)"
+                      >
+                        Sacar
+                      </button>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <nav class="pagination" aria-label="Paginação">
+          <span data-testid="page-info">Página {{ list.page }} de {{ list.totalPages }}</span>
+          <div class="pagination__buttons">
+            <button
+              type="button"
+              class="button button--quiet button--small"
+              data-testid="previous-page"
+              [disabled]="list.page <= 1"
+              (click)="goToPage(list.page - 1)"
+            >
+              Anterior
+            </button>
+            <button
+              type="button"
+              class="button button--quiet button--small"
+              data-testid="next-page"
+              [disabled]="list.page >= list.totalPages"
+              (click)="goToPage(list.page + 1)"
+            >
+              Próxima
+            </button>
+          </div>
+        </nav>
+      }
+    } @else {
+      <p class="empty">Carregando investimentos…</p>
+    }
+  </section>
+</div>
+
+@if (selectedForWithdrawal(); as investment) {
+  <app-withdraw-dialog
+    [investment]="investment"
+    (withdrawn)="withdrawalDone = true"
+    (closed)="closeWithdrawal()"
+  />
+}

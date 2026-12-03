@@ -1,0 +1,102 @@
+<dialog #dialog class="dialog" aria-labelledby="withdraw-title" (cancel)="onCancel($event)">
+  <header class="dialog__header">
+    <h2 id="withdraw-title" class="card__title">Sacar investimento</h2>
+    <button type="button" class="dialog__close" data-testid="close" aria-label="Fechar" (click)="close()">×</button>
+  </header>
+
+  @if (result(); as withdrawn) {
+    @let withdrawal = withdrawn.withdrawal!;
+    <div class="summary" role="status">
+      <p class="summary__intro">
+        Saque de {{ withdrawn.owner }} realizado em {{ withdrawal.withdrawalDate | date: 'dd/MM/yyyy' }}.
+      </p>
+
+      <dl class="summary__list">
+        <div class="summary__row">
+          <dt>Valor bruto</dt>
+          <dd data-testid="gross-amount">{{ withdrawal.grossAmount | currency }}</dd>
+        </div>
+        <div class="summary__row">
+          <dt>
+            Imposto
+            <span class="summary__hint" data-testid="tax-rate">
+              {{ withdrawal.taxRate | percent: '1.1-1' }} sobre o ganho de {{ withdrawn.gains | currency }}
+            </span>
+          </dt>
+          <dd data-testid="tax">{{ withdrawal.tax | currency }}</dd>
+        </div>
+        <div class="summary__row summary__row--total">
+          <dt>Valor líquido</dt>
+          <dd data-testid="net-amount">{{ withdrawal.netAmount | currency }}</dd>
+        </div>
+      </dl>
+
+      <div class="dialog__actions">
+        <button type="button" class="button button--primary" (click)="close()">Fechar</button>
+      </div>
+    </div>
+  } @else {
+    <form class="withdraw-form" (submit)="save($event)" novalidate>
+      @if (errorMessage(); as message) {
+        <p class="alert withdraw-form__wide" role="alert">{{ message }}</p>
+      }
+
+      <div class="field">
+        <label class="field__label" for="withdraw-id">ID</label>
+        <input id="withdraw-id" class="input" type="text" readonly [value]="investment().id" />
+      </div>
+
+      <div class="field">
+        <label class="field__label" for="withdraw-owner">Dono</label>
+        <input id="withdraw-owner" class="input" type="text" readonly [value]="investment().owner" />
+      </div>
+
+      <div class="field">
+        <label class="field__label" for="withdraw-amount">Valor investido</label>
+        <input
+          id="withdraw-amount"
+          class="input"
+          type="text"
+          readonly
+          [value]="investment().initialAmount | currency"
+        />
+      </div>
+
+      <div class="field">
+        <label class="field__label" for="withdrawalDate">Data do saque</label>
+        <input
+          id="withdrawalDate"
+          class="input"
+          type="date"
+          [formControl]="withdrawalDate"
+          [min]="investment().creationDate"
+          [max]="today"
+          [attr.aria-invalid]="submitted() && withdrawalDate.invalid"
+          [attr.aria-describedby]="submitted() && withdrawalDate.invalid ? 'withdrawalDate-error' : null"
+        />
+        @if (submitted() && withdrawalDate.invalid) {
+          <p id="withdrawalDate-error" class="field__error">
+            @if (withdrawalDate.hasError('beforeCreation')) {
+              A data do saque não pode ser anterior à criação ({{ investment().creationDate | date: 'dd/MM/yyyy' }}).
+            } @else if (withdrawalDate.hasError('future')) {
+              A data do saque não pode estar no futuro.
+            } @else {
+              Informe a data do saque.
+            }
+          </p>
+        }
+      </div>
+
+      <p class="withdraw-form__note withdraw-form__wide">
+        O saque é sempre do valor total, com imposto sobre o ganho: 22,5% até 1 ano, 18,5% de 1 a 2 anos e 15% acima de 2 anos.
+      </p>
+
+      <div class="dialog__actions withdraw-form__wide">
+        <button type="button" class="button button--quiet" (click)="close()">Cancelar</button>
+        <button type="submit" class="button button--primary" [disabled]="saving()">
+          {{ saving() ? 'Sacando…' : 'Sacar' }}
+        </button>
+      </div>
+    </form>
+  }
+</dialog>

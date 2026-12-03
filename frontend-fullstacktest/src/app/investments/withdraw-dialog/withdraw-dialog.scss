@@ -1,0 +1,108 @@
+.dialog {
+  width: min(100% - 2rem, 40rem);
+  padding: 1rem 1.25rem 1.25rem;
+  border: 0;
+  border-radius: var(--radius-card);
+  box-shadow: 0 10px 30px rgb(17 24 39 / 20%);
+  color: var(--color-ink);
+
+  &::backdrop {
+    background: rgb(17 24 39 / 45%);
+  }
+}
+
+.dialog__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 0.75rem;
+  margin-bottom: 1rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.dialog__close {
+  width: 2rem;
+  height: 2rem;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-muted);
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-row-alt);
+  }
+}
+
+.dialog__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+// Formulário: ID e dono na primeira linha; valor e data na segunda (campos de leitura em cinza, como no Figma).
+.withdraw-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem 1rem;
+  align-items: start;
+}
+
+.withdraw-form__wide {
+  grid-column: 1 / -1;
+}
+
+.withdraw-form__note {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--color-muted);
+}
+
+// Resultado do saque: bruto e imposto em linhas, líquido em destaque.
+.summary__intro {
+  margin: 0 0 0.75rem;
+  color: var(--color-muted);
+}
+
+.summary__list {
+  margin: 0 0 1.25rem;
+}
+
+.summary__row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.625rem 0;
+  border-bottom: 1px solid var(--color-border);
+
+  dd {
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+}
+
+.summary__hint {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--color-muted);
+}
+
+.summary__row--total {
+  border-bottom: 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+
+  dd {
+    color: var(--color-positive);
+  }
+}
+
+@media (max-width: 30rem) {
+  .withdraw-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

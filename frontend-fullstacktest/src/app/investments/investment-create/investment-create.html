@@ -1,0 +1,78 @@
+<div class="page">
+  <section class="card" aria-labelledby="create-title">
+    <h1 id="create-title" class="card__title form-title">Novo investimento</h1>
+
+    <form class="form" [formGroup]="form" (ngSubmit)="save()" novalidate>
+      @if (errorMessage(); as message) {
+        <p class="alert form__alert" role="alert">{{ message }}</p>
+      }
+
+      <div class="field field--owner">
+        <label class="field__label" for="owner">Dono</label>
+        <input
+          id="owner"
+          class="input"
+          type="text"
+          autocomplete="name"
+          maxlength="200"
+          formControlName="owner"
+          [attr.aria-invalid]="showError('owner')"
+          [attr.aria-describedby]="showError('owner') ? 'owner-error' : null"
+        />
+        @if (showError('owner')) {
+          <p id="owner-error" class="field__error">Informe o dono.</p>
+        }
+      </div>
+
+      <div class="field field--date">
+        <label class="field__label" for="creationDate">Data</label>
+        <input
+          id="creationDate"
+          class="input"
+          type="date"
+          formControlName="creationDate"
+          [max]="today"
+          [attr.aria-invalid]="showError('creationDate')"
+          [attr.aria-describedby]="showError('creationDate') ? 'creationDate-error' : null"
+        />
+        @if (showError('creationDate')) {
+          <p id="creationDate-error" class="field__error">
+            {{ form.controls.creationDate.hasError('future') ? 'A data não pode estar no futuro.' : 'Informe a data.' }}
+          </p>
+        }
+      </div>
+
+      <div class="field field--amount">
+        <label class="field__label" for="amount">Valor</label>
+        <input
+          id="amount"
+          class="input"
+          type="number"
+          inputmode="decimal"
+          min="0.01"
+          step="0.01"
+          placeholder="0,00"
+          formControlName="amount"
+          [attr.aria-invalid]="showError('amount')"
+          [attr.aria-describedby]="showError('amount') ? 'amount-error' : null"
+        />
+        @if (showError('amount')) {
+          <p id="amount-error" class="field__error">
+            @if (form.controls.amount.hasError('decimals')) {
+              Informe um valor com no máximo 2 casas decimais.
+            } @else {
+              Informe um valor maior que zero.
+            }
+          </p>
+        }
+      </div>
+
+      <div class="form__actions">
+        <a class="button button--quiet" routerLink="/">Cancelar</a>
+        <button type="submit" class="button button--primary" [disabled]="saving()">
+          {{ saving() ? 'Salvando…' : 'Salvar' }}
+        </button>
+      </div>
+    </form>
+  </section>
+</div>
