@@ -227,6 +227,44 @@ public sealed class InvestmentServiceTests : IDisposable
 
     private static DateOnly? ParseDate(string? value) => value is null ? null : DateOnly.Parse(value);
 
+    [Fact]
+    public async Task ListAsync_total_balance_sums_active_investments_of_all_pages()
+    {
+        await CreateAsync("Ana", "2025-06-15", 1000m); // 12 meses: 1064,22
+        await CreateAsync("Ana", "2026-05-15", 500m);  // 1 mês: 502,60
+        await CreateAsync("Ana", "2026-06-15", 200m);  // hoje: 200,00
+        var withdrawn = await CreateAsync("Ana", "2026-01-15", 3000m);
+        await CreateService().WithdrawAsync(withdrawn.Id, new WithdrawInvestmentRequest(Today)); // sacado: fora do total
+
+        var page = await CreateService().ListAsync(owner: null, page: 1, pageSize: 1);
+
+        Assert.Single(page.Items);
+        Assert.Equal(1766.82m, page.TotalBalance);
+    }
+
+    [Fact]
+    public async Task ListAsync_total_balance_respects_the_filters()
+    {
+        await CreateAsync("Ana", "2025-06-15", 1000m);
+        await CreateAsync("Bruno", "2026-05-15", 500m);
+        await CreateAsync("Ana", "2026-06-15", 200m);
+
+        var byOwner = await CreateService().ListAsync(owner: "Ana", page: 1, pageSize: 10);
+        var byDate = await CreateService().ListAsync(
+            owner: null, page: 1, pageSize: 10, from: new DateOnly(2026, 5, 1), to: null);
+
+        Assert.Equal(1264.22m, byOwner.TotalBalance);
+        Assert.Equal(702.60m, byDate.TotalBalance);
+    }
+
+    [Fact]
+    public async Task ListAsync_total_balance_is_zero_without_active_investments()
+    {
+        var page = await CreateService().ListAsync(owner: null, page: 1, pageSize: 10);
+
+        Assert.Equal(0m, page.TotalBalance);
+    }
+
     [Theory]
     [InlineData(0, 10)]
     [InlineData(1, 0)]

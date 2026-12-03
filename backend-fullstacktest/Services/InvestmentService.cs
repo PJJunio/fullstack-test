@@ -51,9 +51,9 @@ public class InvestmentService(
 
     /// <summary>
     /// Lista paginada (mais recentes primeiro). Filtros opcionais: dono e intervalo da data de criação
-    /// (from e to inclusos).
+    /// (from e to inclusos). Inclui o saldo total dos investimentos ativos do filtro.
     /// </summary>
-    public async Task<PagedResponse<InvestmentResponse>> ListAsync(
+    public async Task<InvestmentListResponse> ListAsync(
         string? owner,
         int page,
         int pageSize,
@@ -105,9 +105,26 @@ public class InvestmentService(
             .ToListAsync(cancellationToken);
 
         var totalPages = (int)Math.Ceiling(totalCount / (double)pageSize);
+        var totalBalance = await TotalActiveBalanceAsync(query, cancellationToken);
 
-        return new PagedResponse<InvestmentResponse>(
-            investments.Select(ToResponse).ToList(), page, pageSize, totalCount, totalPages);
+        return new InvestmentListResponse(
+            investments.Select(ToResponse).ToList(), page, pageSize, totalCount, totalPages, totalBalance);
+    }
+
+    /// <summary>
+    /// Soma o saldo esperado dos investimentos ativos do filtro, de todas as páginas.
+    /// O ganho composto não é traduzível para SQL: busca só valor e data de criação e calcula em memória.
+    /// </summary>
+    private async Task<decimal> TotalActiveBalanceAsync(
+        IQueryable<Investment> filtered, CancellationToken cancellationToken)
+    {
+        var active = await filtered
+            .Where(i => i.WithdrawalDate == null)
+            .Select(i => new { i.Amount, i.CreationDate })
+            .ToListAsync(cancellationToken);
+
+        var today = Today;
+        return active.Sum(i => gainCalculator.ExpectedBalance(i.Amount, i.CreationDate, today));
     }
 
     private async Task<Investment> FindAsync(Guid id, CancellationToken cancellationToken) =>

@@ -148,6 +148,8 @@ public sealed class InvestmentEndpointsTests : IDisposable
         Assert.Equal(2, (int?)body["pageSize"]);
         Assert.Equal(3, (int?)body["totalCount"]);
         Assert.Equal(2, (int?)body["totalPages"]);
+        // Soma dos 3 investimentos da Ana (todas as páginas): 5, 3 e 2 meses -> 1026,27 + 1015,68 + 1010,43
+        Assert.Equal(3052.38m, (decimal?)body["totalBalance"]);
         var items = body["items"]!.AsArray();
         Assert.Equal(["2026-04-01", "2026-03-01"], items.Select(i => (string?)i!["creationDate"]));
     }

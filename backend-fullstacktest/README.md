@@ -38,7 +38,7 @@ O desenvolvimento foi feito em TDD: cada funcionalidade começou por um teste fa
 | `POST` | `/investments` | Cria um investimento (`owner`, `creationDate`, `amount`) | 201, 400 |
 | `GET` | `/investments/{id}` | Consulta valor inicial, ganhos e saldo esperado | 200, 404 |
 | `POST` | `/investments/{id}/withdrawal` | Saca o valor total na data informada (`withdrawalDate`) | 200, 400, 404, 409 |
-| `GET` | `/investments?owner=&from=&to=&page=1&pageSize=10` | Lista paginada; filtros opcionais por dono e por período da data de criação (`from`/`to` em `yyyy-MM-dd`, inclusos) | 200, 400 |
+| `GET` | `/investments?owner=&from=&to=&page=1&pageSize=10` | Lista paginada; filtros opcionais por dono e por período da data de criação (`from`/`to` em `yyyy-MM-dd`, inclusos). Retorna também `totalBalance`: soma do saldo dos investimentos ativos do filtro, de todas as páginas | 200, 400 |
 
 Erros seguem o padrão **ProblemDetails** (RFC 9457), com `title` e `detail` em português:
 

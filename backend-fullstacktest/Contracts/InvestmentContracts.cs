@@ -61,11 +61,20 @@ public record WithdrawalResponse(
     decimal NetAmount);
 
 /// <summary>
-/// Página de resultados.
+/// Página de investimentos.
 /// </summary>
-/// <param name="Items">Itens da página.</param>
+/// <param name="Items">Investimentos da página.</param>
 /// <param name="Page">Número da página (começa em 1).</param>
 /// <param name="PageSize">Quantidade máxima de itens por página.</param>
-/// <param name="TotalCount">Total de registros que atendem ao filtro.</param>
+/// <param name="TotalCount">Total de investimentos que atendem aos filtros.</param>
 /// <param name="TotalPages">Total de páginas.</param>
-public record PagedResponse<T>(IReadOnlyList<T> Items, int Page, int PageSize, int TotalCount, int TotalPages);
+/// <param name="TotalBalance">
+/// Soma do saldo esperado dos investimentos ativos que atendem aos filtros, considerando todas as páginas.
+/// </param>
+public record InvestmentListResponse(
+    IReadOnlyList<InvestmentResponse> Items,
+    int Page,
+    int PageSize,
+    int TotalCount,
+    int TotalPages,
+    decimal TotalBalance);
