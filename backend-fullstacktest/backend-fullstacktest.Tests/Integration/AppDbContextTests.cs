@@ -1,6 +1,4 @@
-using backend_fullstacktest.Data;
 using backend_fullstacktest.Entities;
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
 namespace backend_fullstacktest.Tests.Integration;
@@ -13,20 +11,9 @@ public sealed class AppDbContextTests : IDisposable
 {
     private static readonly DateOnly Today = new(2026, 6, 15);
 
-    private readonly SqliteConnection _connection;
-    private readonly DbContextOptions<AppDbContext> _options;
+    private readonly SqliteTestDatabase _database = new();
 
-    public AppDbContextTests()
-    {
-        _connection = new SqliteConnection("DataSource=:memory:");
-        _connection.Open();
-        _options = new DbContextOptionsBuilder<AppDbContext>().UseSqlite(_connection).Options;
-
-        using var context = new AppDbContext(_options);
-        context.Database.EnsureCreated();
-    }
-
-    public void Dispose() => _connection.Dispose();
+    public void Dispose() => _database.Dispose();
 
     [Fact]
     public async Task Persists_and_reads_back_an_investment()
@@ -34,7 +21,7 @@ public sealed class AppDbContextTests : IDisposable
         var investment = Investment.Create("Ana", new DateOnly(2026, 1, 10), 1234.56m, Today);
         await SaveAsync(investment);
 
-        await using var context = new AppDbContext(_options);
+        await using var context = _database.CreateContext();
         var stored = await context.Investments.FindAsync(investment.Id);
 
         Assert.NotNull(stored);
@@ -51,14 +38,14 @@ public sealed class AppDbContextTests : IDisposable
         var investment = Investment.Create("Ana", new DateOnly(2026, 1, 10), 1000m, Today);
         await SaveAsync(investment);
 
-        await using (var context = new AppDbContext(_options))
+        await using (var context = _database.CreateContext())
         {
             var stored = await context.Investments.FindAsync(investment.Id);
             stored!.Withdraw(new DateOnly(2026, 3, 1), Today);
             await context.SaveChangesAsync();
         }
 
-        await using var readContext = new AppDbContext(_options);
+        await using var readContext = _database.CreateContext();
         var withdrawn = await readContext.Investments.FindAsync(investment.Id);
 
         Assert.Equal(new DateOnly(2026, 3, 1), withdrawn!.WithdrawalDate);
@@ -73,7 +60,7 @@ public sealed class AppDbContextTests : IDisposable
             Investment.Create("Bruno", new DateOnly(2026, 2, 1), 1000m, Today),
             Investment.Create("ana souza", new DateOnly(2026, 3, 1), 1000m, Today));
 
-        await using var context = new AppDbContext(_options);
+        await using var context = _database.CreateContext();
         var count = await context.Investments.CountAsync(i => i.Owner == "ANA SOUZA");
 
         Assert.Equal(2, count);
@@ -87,7 +74,7 @@ public sealed class AppDbContextTests : IDisposable
             Investment.Create("Ana", new DateOnly(2026, 2, 1), 1000m, Today),
             Investment.Create("Ana", new DateOnly(2026, 1, 15), 1000m, Today));
 
-        await using var context = new AppDbContext(_options);
+        await using var context = _database.CreateContext();
         var dates = await context.Investments
             .OrderByDescending(i => i.CreationDate)
             .Select(i => i.CreationDate)
@@ -98,7 +85,7 @@ public sealed class AppDbContextTests : IDisposable
 
     private async Task SaveAsync(params Investment[] investments)
     {
-        await using var context = new AppDbContext(_options);
+        await using var context = _database.CreateContext();
         context.Investments.AddRange(investments);
         await context.SaveChangesAsync();
     }
