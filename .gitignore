@@ -485,3 +485,8 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# Banco SQLite local da API
+*.db
+*.db-shm
+*.db-wal

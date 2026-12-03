@@ -1,17 +1,57 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using backend_fullstacktest.Data;
+using backend_fullstacktest.Endpoints;
+using backend_fullstacktest.Exceptions;
+using backend_fullstacktest.Services;
+using Microsoft.AspNetCore.Http.Json;
+using Microsoft.EntityFrameworkCore;
+
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
+
+builder.Services.AddDbContext<AppDbContext>(options =>
+    options.UseSqlite(builder.Configuration.GetConnectionString("Default")));
+
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<GainCalculator>();
+builder.Services.AddSingleton<TaxCalculator>();
+builder.Services.AddScoped<InvestmentService>();
+
+builder.Services.Configure<JsonOptions>(options =>
+{
+    // Campos obrigatórios ausentes no JSON viram 400, em vez de assumir valores padrão (ex.: data 0001-01-01).
+    options.SerializerOptions.RespectRequiredConstructorParameters = true;
+    options.SerializerOptions.RespectNullableAnnotations = true;
+    // Status como texto: "active" / "withdrawn".
+    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase));
+});
+
+// Erros de binding (JSON malformado, query inválida) sempre lançam BadHttpRequestException,
+// para o ExceptionHandler responder com ProblemDetails também fora do ambiente de desenvolvimento.
+builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = true);
+
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<ProblemDetailsExceptionHandler>();
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
+// Cria o banco SQLite (se ainda não existir) ao subir a aplicação.
+using (var scope = app.Services.CreateScope())
+{
+    scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.EnsureCreated();
+}
+
+app.UseExceptionHandler();
+
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
 }
 
 app.UseHttpsRedirection();
+
+app.MapInvestmentEndpoints();
 
 app.Run();
