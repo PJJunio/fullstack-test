@@ -33,6 +33,15 @@ builder.Services.Configure<JsonOptions>(options =>
 // para o ExceptionHandler responder com ProblemDetails também fora do ambiente de desenvolvimento.
 builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = true);
 
+// O frontend roda em outra origem: libera apenas as origens configuradas em Cors:AllowedOrigins.
+// Location é exposto para o frontend conseguir ler o endereço do investimento criado.
+var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+builder.Services.AddCors(options => options.AddDefaultPolicy(policy => policy
+    .WithOrigins(allowedOrigins)
+    .AllowAnyHeader()
+    .AllowAnyMethod()
+    .WithExposedHeaders("Location")));
+
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ProblemDetailsExceptionHandler>();
 
@@ -45,6 +54,8 @@ using (var scope = app.Services.CreateScope())
 }
 
 app.UseExceptionHandler();
+
+app.UseCors();
 
 // Documentação publicada em todos os ambientes: /openapi/v1.json (documento) e /scalar/v1 (interface).
 app.MapOpenApi();
