@@ -85,6 +85,13 @@
                     }
                   </td>
                   <td class="table__actions">
+                    <a
+                      class="button button--primary button--small"
+                      [routerLink]="['/investimentos', investment.id]"
+                      [attr.aria-label]="'Ver investimento de ' + investment.owner"
+                    >
+                      Ver
+                    </a>
                     @if (investment.status === 'active') {
                       <button
                         type="button"

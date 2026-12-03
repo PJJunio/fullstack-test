@@ -118,9 +118,17 @@ describe('InvestmentList', () => {
 
     // Investimento sacado: o dinheiro já saiu, então o saldo atual é zero e não há botão de saque.
     expect(rows()).toEqual([
-      ['15/11/2022', 'Ana Souza', 'R$ 2.300,00', 'R$ 2.300,50', 'Investido', 'Sacar'],
-      ['15/03/2021', 'Bruno Lima', 'R$ 234,00', 'R$ 0,00', 'Sacado', ''],
+      ['15/11/2022', 'Ana Souza', 'R$ 2.300,00', 'R$ 2.300,50', 'Investido', 'Ver Sacar'],
+      ['15/03/2021', 'Bruno Lima', 'R$ 234,00', 'R$ 0,00', 'Sacado', 'Ver'],
     ]);
+  });
+
+  it('tem um link "Ver" para o detalhe de cada investimento', async () => {
+    await respond(page({ items: [investment({ id: 'abc-123', owner: 'Ana Souza' })], totalCount: 1, totalPages: 1 }));
+
+    const link = element.querySelector('a[href="/investimentos/abc-123"]');
+    expect(link?.textContent?.trim()).toBe('Ver');
+    expect(link?.getAttribute('aria-label')).toBe('Ver investimento de Ana Souza');
   });
 
   it('avisa quando não há investimentos', async () => {

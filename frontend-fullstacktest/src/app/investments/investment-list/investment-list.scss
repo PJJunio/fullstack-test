@@ -83,6 +83,10 @@
 
 .table__actions {
   text-align: right !important;
+
+  .button + .button {
+    margin-left: 0.375rem;
+  }
 }
 
 .table__muted {

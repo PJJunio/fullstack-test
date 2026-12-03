@@ -1,0 +1,94 @@
+<div class="page">
+  <a class="back" routerLink="/">Voltar para a lista</a>
+
+  @if (errorMessage(); as message) {
+    <p class="alert" role="alert">{{ message }}</p>
+  } @else if (investment.hasValue()) {
+    @let item = investment.value();
+
+    <section class="card" aria-labelledby="detail-title">
+      <header class="detail-header">
+        <h1 id="detail-title" class="card__title">Investimento de {{ item.owner }}</h1>
+        @if (item.status === 'active') {
+          <span class="pill pill--active">Investido</span>
+        } @else {
+          <span class="pill pill--withdrawn">Sacado</span>
+        }
+      </header>
+
+      <dl class="details" data-testid="summary">
+        <div class="details__item details__item--wide">
+          <dt>ID</dt>
+          <dd class="details__id">{{ item.id }}</dd>
+        </div>
+        <div class="details__item">
+          <dt>Dono</dt>
+          <dd>{{ item.owner }}</dd>
+        </div>
+        <div class="details__item">
+          <dt>Data de criação</dt>
+          <dd>{{ item.creationDate | date: 'dd/MM/yyyy' }}</dd>
+        </div>
+        <div class="details__item">
+          <dt>Valor investido</dt>
+          <dd>{{ item.initialAmount | currency }}</dd>
+        </div>
+        <div class="details__item">
+          <dt>Ganhos</dt>
+          <dd class="details__positive">{{ item.gains | currency }}</dd>
+        </div>
+        <div class="details__item details__item--balance">
+          <dt>{{ item.status === 'active' ? 'Saldo atual' : 'Saldo na data do saque' }}</dt>
+          <dd>{{ item.expectedBalance | currency }}</dd>
+        </div>
+      </dl>
+
+      @if (item.status === 'active') {
+        <div class="detail-actions">
+          <button
+            type="button"
+            class="button button--danger"
+            data-testid="withdraw"
+            (click)="withdrawalOpen.set(true)"
+          >
+            Sacar
+          </button>
+        </div>
+      }
+    </section>
+
+    @if (item.withdrawal; as withdrawal) {
+      <section class="card" aria-labelledby="withdrawal-title">
+        <h2 id="withdrawal-title" class="card__title detail-section-title">Saque</h2>
+        <dl class="details" data-testid="withdrawal">
+          <div class="details__item">
+            <dt>Data do saque</dt>
+            <dd>{{ withdrawal.withdrawalDate | date: 'dd/MM/yyyy' }}</dd>
+          </div>
+          <div class="details__item">
+            <dt>Valor bruto</dt>
+            <dd>{{ withdrawal.grossAmount | currency }}</dd>
+          </div>
+          <div class="details__item">
+            <dt>Imposto ({{ withdrawal.taxRate | percent: '1.1-1' }} sobre o ganho)</dt>
+            <dd>{{ withdrawal.tax | currency }}</dd>
+          </div>
+          <div class="details__item details__item--balance">
+            <dt>Valor líquido</dt>
+            <dd>{{ withdrawal.netAmount | currency }}</dd>
+          </div>
+        </dl>
+      </section>
+    }
+
+    @if (withdrawalOpen()) {
+      <app-withdraw-dialog
+        [investment]="item"
+        (withdrawn)="withdrawalDone = true"
+        (closed)="closeWithdrawal()"
+      />
+    }
+  } @else {
+    <p class="loading">Carregando investimento…</p>
+  }
+</div>
