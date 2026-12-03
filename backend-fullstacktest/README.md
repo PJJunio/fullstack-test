@@ -48,7 +48,7 @@ Erros seguem o padrão **ProblemDetails** (RFC 9457), com `title` e `detail` em 
 
 ## Regras de negócio
 
-- **Criação**: data de criação hoje ou no passado; valor maior que zero.
+- **Criação**: data de criação hoje ou no passado; valor maior que zero, com no máximo 2 casas decimais (centavos).
 - **Ganho**: 0,52% ao mês, composto, pago no mesmo dia da criação. Só contam meses completos. Se o dia não existe no mês (ex.: 31), o pagamento cai no último dia do mês.
 - **Saldo esperado**: valor investido + ganhos até hoje; se já sacado, até a data do saque.
 - **Saque**: sempre o valor total (sem saque parcial), uma única vez, com data entre a criação e hoje.

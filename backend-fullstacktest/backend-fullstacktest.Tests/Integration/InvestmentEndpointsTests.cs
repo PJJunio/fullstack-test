@@ -37,6 +37,7 @@ public sealed class InvestmentEndpointsTests : IDisposable
     [Theory]
     [InlineData("""{ "owner": "Ana", "creationDate": "2025-06-15", "amount": -1 }""")]
     [InlineData("""{ "owner": "Ana", "creationDate": "2025-06-15", "amount": 0 }""")]
+    [InlineData("""{ "owner": "Ana", "creationDate": "2025-06-15", "amount": 100.999 }""")]
     [InlineData("""{ "owner": "Ana", "creationDate": "2026-06-16", "amount": 1000 }""")]
     [InlineData("""{ "owner": "", "creationDate": "2025-06-15", "amount": 1000 }""")]
     public async Task Post_returns_400_problem_details_for_invalid_investment(string json)

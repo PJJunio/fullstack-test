@@ -33,6 +33,13 @@ public class Investment
             throw new DomainException("O valor do investimento deve ser maior que zero.");
         }
 
+        // Valores monetários em centavos: frações de centavo (ex.: 100.999) distorceriam ganhos e impostos.
+        // O HasPrecision(18, 2) do EF Core não é imposto pelo SQLite, então a regra fica aqui.
+        if (decimal.Round(amount, 2) != amount)
+        {
+            throw new DomainException("O valor do investimento deve ter no máximo 2 casas decimais.");
+        }
+
         if (creationDate > today)
         {
             throw new DomainException("A data de criação não pode estar no futuro.");

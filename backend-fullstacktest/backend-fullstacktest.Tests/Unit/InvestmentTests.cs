@@ -46,6 +46,31 @@ public class InvestmentTests
     }
 
     [Theory]
+    [InlineData("100.999")]
+    [InlineData("0.001")]
+    [InlineData("1000.0001")]
+    public void Create_rejects_amount_with_more_than_two_decimal_places(string amount)
+    {
+        var value = decimal.Parse(amount, System.Globalization.CultureInfo.InvariantCulture);
+
+        Assert.Throws<DomainException>(() => Investment.Create("Ana", Today, value, Today));
+    }
+
+    [Theory]
+    [InlineData("0.01")]
+    [InlineData("100.5")]
+    [InlineData("100.50")]
+    [InlineData("100.500")]
+    public void Create_accepts_amount_with_up_to_two_decimal_places(string amount)
+    {
+        var value = decimal.Parse(amount, System.Globalization.CultureInfo.InvariantCulture);
+
+        var investment = Investment.Create("Ana", Today, value, Today);
+
+        Assert.Equal(value, investment.Amount);
+    }
+
+    [Theory]
     [InlineData("")]
     [InlineData("   ")]
     [InlineData(null)]

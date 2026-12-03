@@ -57,7 +57,13 @@
           [attr.aria-describedby]="showError('amount') ? 'amount-error' : null"
         />
         @if (showError('amount')) {
-          <p id="amount-error" class="field__error">Informe um valor maior que zero.</p>
+          <p id="amount-error" class="field__error">
+            @if (form.controls.amount.hasError('decimals')) {
+              Informe um valor com no máximo 2 casas decimais.
+            } @else {
+              Informe um valor maior que zero.
+            }
+          </p>
         }
       </div>
 

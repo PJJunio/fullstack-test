@@ -42,8 +42,8 @@ Endpoints, regras de negócio e formato de erros estão no [README do backend](b
 ## Testes
 
 ```bash
-cd backend-fullstacktest && dotnet test          # 109 testes: unidade, persistência e HTTP
-cd frontend-fullstacktest && npm test -- --watch=false   # 60 testes de componente
+cd backend-fullstacktest && dotnet test          # 117 testes: unidade, persistência e HTTP
+cd frontend-fullstacktest && npm test -- --watch=false   # 61 testes de componente
 ```
 
 Todo o código foi escrito em TDD: cada funcionalidade começou por um teste falhando.

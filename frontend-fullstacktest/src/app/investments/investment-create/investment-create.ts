@@ -10,6 +10,15 @@ function notBlank(control: AbstractControl<string>): ValidationErrors | null {
   return control.value.trim() ? null : { blank: true };
 }
 
+/**
+ * Aceita no máximo 2 casas decimais (centavos), como a API.
+ * Compara com tolerância porque, em ponto flutuante, 0.29 * 100 resulta em 28.999999999999996.
+ */
+function maxTwoDecimals(control: AbstractControl<number | null>): ValidationErrors | null {
+  const cents = (control.value ?? 0) * 100;
+  return Math.abs(cents - Math.round(cents)) < 1e-6 ? null : { decimals: true };
+}
+
 @Component({
   selector: 'app-investment-create',
   imports: [ReactiveFormsModule, RouterLink],
@@ -25,7 +34,7 @@ export class InvestmentCreate {
   protected readonly form = new FormGroup({
     owner: new FormControl('', { nonNullable: true, validators: [notBlank, Validators.maxLength(200)] }),
     creationDate: new FormControl('', { nonNullable: true, validators: [Validators.required, notInFuture()] }),
-    amount: new FormControl<number | null>(null, [Validators.required, Validators.min(0.01)]),
+    amount: new FormControl<number | null>(null, [Validators.required, Validators.min(0.01), maxTwoDecimals]),
   });
 
   /** Os erros só aparecem depois da primeira tentativa de salvar, para não acusar campos ainda não preenchidos. */

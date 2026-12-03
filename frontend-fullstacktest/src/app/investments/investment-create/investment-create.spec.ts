@@ -99,6 +99,16 @@ describe('InvestmentCreate', () => {
     expect(errorFor('amount')).toBe('Informe um valor maior que zero.');
   });
 
+  it('não aceita valor com mais de 2 casas decimais', async () => {
+    fill('owner', 'Ana Souza');
+    fill('creationDate', '2025-06-15');
+    fill('amount', '100.999');
+    await submit();
+
+    expect(errorFor('amount')).toBe('Informe um valor com no máximo 2 casas decimais.');
+    http.expectNone(`${BASE_URL}/investments`);
+  });
+
   it('cria o investimento e volta para a lista', async () => {
     fill('owner', '  Ana Souza  ');
     fill('creationDate', '2025-06-15');
