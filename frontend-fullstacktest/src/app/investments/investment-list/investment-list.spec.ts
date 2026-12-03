@@ -116,10 +116,10 @@ describe('InvestmentList', () => {
       }),
     );
 
-    // Investimento sacado: o dinheiro já saiu, então o saldo atual é zero.
+    // Investimento sacado: o dinheiro já saiu, então o saldo atual é zero e não há botão de saque.
     expect(rows()).toEqual([
-      ['15/11/2022', 'Ana Souza', 'R$ 2.300,00', 'R$ 2.300,50', 'Investido'],
-      ['15/03/2021', 'Bruno Lima', 'R$ 234,00', 'R$ 0,00', 'Sacado'],
+      ['15/11/2022', 'Ana Souza', 'R$ 2.300,00', 'R$ 2.300,50', 'Investido', 'Sacar'],
+      ['15/03/2021', 'Bruno Lima', 'R$ 234,00', 'R$ 0,00', 'Sacado', ''],
     ]);
   });
 
@@ -198,5 +198,68 @@ describe('InvestmentList', () => {
     await respond(page());
 
     expect(element.querySelector('a[href="/investimentos/novo"]')?.textContent?.trim()).toBe('Novo');
+  });
+
+  describe('saque', () => {
+    const active = investment({ id: 'active-id', owner: 'Ana Souza' });
+    const withdrawnInvestment = investment({ id: 'withdrawn-id', status: 'withdrawn' });
+
+    function withdrawButtons(): HTMLButtonElement[] {
+      return Array.from(element.querySelectorAll<HTMLButtonElement>('[data-testid="withdraw"]'));
+    }
+
+    it('oferece "Sacar" apenas para investimentos ativos', async () => {
+      await respond(page({ items: [active, withdrawnInvestment], totalCount: 2, totalPages: 1 }));
+
+      const buttons = withdrawButtons();
+      expect(buttons).toHaveLength(1);
+      expect(buttons[0].closest('tr')?.textContent).toContain('Investido');
+      expect(buttons[0].getAttribute('aria-label')).toBe('Sacar investimento de Ana Souza');
+    });
+
+    it('abre o modal de saque do investimento escolhido', async () => {
+      await respond(page({ items: [active], totalCount: 1, totalPages: 1 }));
+      expect(element.querySelector('app-withdraw-dialog')).toBeNull();
+
+      withdrawButtons()[0].click();
+      await fixture.whenStable();
+
+      expect(element.querySelector<HTMLInputElement>('app-withdraw-dialog #withdraw-id')?.value).toBe('active-id');
+    });
+
+    it('recarrega a lista ao fechar o modal depois de um saque', async () => {
+      await respond(page({ items: [active], totalCount: 1, totalPages: 1, totalBalance: 2300.5 }));
+      withdrawButtons()[0].click();
+      await fixture.whenStable();
+
+      const dialog = element.querySelector('app-withdraw-dialog')!;
+      const dateInput = dialog.querySelector<HTMLInputElement>('#withdrawalDate')!;
+      dateInput.value = '2023-01-15';
+      dateInput.dispatchEvent(new Event('input'));
+      dialog.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+      TestBed.tick();
+      http
+        .expectOne(`${BASE_URL}/investments/active-id/withdrawal`)
+        .flush({ ...active, status: 'withdrawn', withdrawal: { withdrawalDate: '2023-01-15', grossAmount: 2300.5, taxRate: 0.225, tax: 0.11, netAmount: 2300.39 } });
+      await fixture.whenStable();
+
+      dialog.querySelector<HTMLButtonElement>('[data-testid="close"]')!.click();
+      await respond(page({ items: [{ ...active, status: 'withdrawn' }], totalCount: 1, totalPages: 1, totalBalance: 0 }));
+
+      expect(element.querySelector('app-withdraw-dialog')).toBeNull();
+      expect(text('[data-testid="total-balance"]')).toBe('R$ 0,00');
+    });
+
+    it('não recarrega a lista ao fechar o modal sem sacar', async () => {
+      await respond(page({ items: [active], totalCount: 1, totalPages: 1 }));
+      withdrawButtons()[0].click();
+      await fixture.whenStable();
+
+      element.querySelector<HTMLButtonElement>('app-withdraw-dialog [data-testid="close"]')!.click();
+      await fixture.whenStable();
+
+      expect(element.querySelector('app-withdraw-dialog')).toBeNull();
+      http.expectNone((r) => r.url === `${BASE_URL}/investments`);
+    });
   });
 });

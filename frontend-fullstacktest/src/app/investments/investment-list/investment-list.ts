@@ -6,13 +6,14 @@ import { debounceTime, distinctUntilChanged } from 'rxjs';
 import { apiErrorMessage } from '../api-error';
 import { Investment } from '../investment.models';
 import { InvestmentsApi } from '../investments-api';
+import { WithdrawDialog } from '../withdraw-dialog/withdraw-dialog';
 
 /** Espera a digitação parar antes de filtrar pelo dono, para não disparar uma requisição por tecla. */
 const OWNER_DEBOUNCE_MS = 300;
 
 @Component({
   selector: 'app-investment-list',
-  imports: [CurrencyPipe, DatePipe, RouterLink],
+  imports: [CurrencyPipe, DatePipe, RouterLink, WithdrawDialog],
   templateUrl: './investment-list.html',
   styleUrl: './investment-list.scss',
 })
@@ -49,6 +50,19 @@ export class InvestmentList {
   protected readonly errorMessage = computed(() =>
     this.investments.error() ? apiErrorMessage(this.investments.error()) : null,
   );
+
+  /** Investimento com o modal de saque aberto (null: modal fechado). */
+  protected readonly selectedForWithdrawal = signal<Investment | null>(null);
+  /** Se um saque foi concluído no modal aberto: ao fechar, a lista e o saldo são recarregados. */
+  protected withdrawalDone = false;
+
+  protected closeWithdrawal(): void {
+    this.selectedForWithdrawal.set(null);
+    if (this.withdrawalDone) {
+      this.withdrawalDone = false;
+      this.investments.reload();
+    }
+  }
 
   /** Depois do saque o dinheiro já saiu do investimento: o saldo atual é zero. */
   protected currentBalance(investment: Investment): number {

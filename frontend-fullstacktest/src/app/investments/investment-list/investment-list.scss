@@ -66,7 +66,9 @@
   }
 
   td {
-    padding: 0.75rem;
+    // Altura fixa: linhas sem botão de saque (investimentos sacados) ficam do mesmo tamanho das demais.
+    height: 3.25rem;
+    padding: 0.5rem 0.75rem;
     white-space: nowrap;
   }
 
@@ -76,6 +78,10 @@
 }
 
 .table__number {
+  text-align: right !important;
+}
+
+.table__actions {
   text-align: right !important;
 }
 

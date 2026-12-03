@@ -67,6 +67,7 @@
                 <th scope="col" class="table__number">Valor</th>
                 <th scope="col" class="table__number">Saldo atual</th>
                 <th scope="col">Status</th>
+                <th scope="col" class="table__actions">Ações</th>
               </tr>
             </thead>
             <tbody>
@@ -81,6 +82,19 @@
                       <span class="pill pill--active">Investido</span>
                     } @else {
                       <span class="pill pill--withdrawn">Sacado</span>
+                    }
+                  </td>
+                  <td class="table__actions">
+                    @if (investment.status === 'active') {
+                      <button
+                        type="button"
+                        class="button button--danger button--small"
+                        data-testid="withdraw"
+                        [attr.aria-label]="'Sacar investimento de ' + investment.owner"
+                        (click)="selectedForWithdrawal.set(investment)"
+                      >
+                        Sacar
+                      </button>
                     }
                   </td>
                 </tr>
@@ -118,3 +132,11 @@
     }
   </section>
 </div>
+
+@if (selectedForWithdrawal(); as investment) {
+  <app-withdraw-dialog
+    [investment]="investment"
+    (withdrawn)="withdrawalDone = true"
+    (closed)="closeWithdrawal()"
+  />
+}
